@@ -4,6 +4,7 @@ import {
     Pencil, Check, X, Mail, Globe, Send, Search, UserPlus, Plus, Phone, ChevronLeft, MessageSquare, Navigation, Share
 } from 'lucide-react';
 import { ShareContactSheet } from '../components/ShareContact.jsx';
+import { SOCIALS, normalizeSocial, socialLinks } from '../components/socials.jsx';
 import { initialsFor, tierOf, TIER_AVATAR } from '../components/ContactList.jsx';
 import { useStore } from '../store.js';
 
@@ -263,6 +264,13 @@ export function ContactDetail({ embedded = false }) {
         ? [officeRecord?.streetAddress, cityLine].filter(Boolean).join(', ')
         : '';
     const heroSub = [contact.contactName, [officeRecord?.city, officeRecord?.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+    const socials = socialLinks(officeRecord?.socials);
+    const saveSocial = (key, value) => {
+        const next = { ...(officeRecord?.socials || {}) };
+        const url = normalizeSocial(key, value);
+        if (url) next[key] = url; else delete next[key];
+        return updateOfficeFields({ socials: next });
+    };
     const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'));
 
     const people = officeContacts
@@ -364,6 +372,15 @@ export function ContactDetail({ embedded = false }) {
                         <ActionButton href={webHref(officeRecord?.website)} icon={Globe} label="website" external />
                         <ActionButton onClick={() => setShareOpen(true)} icon={Share} label="share" />
                     </div>
+                    {socials.length > 0 && (
+                        <div className="mt-4 w-full max-w-[480px] flex justify-center gap-0.5 px-0.5" aria-label="Social media">
+                            {socials.map(({ key, label, Icon, url }) => (
+                                <div key={key} className="w-1/6">
+                                    <ActionButton href={url} icon={Icon} label={label.toLowerCase()} external />
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 <div className="mt-7 grid grid-cols-1 xl:grid-cols-2 gap-5 xl:items-start">
@@ -381,6 +398,13 @@ export function ContactDetail({ embedded = false }) {
                                 <EditableField label="Website" value={officeRecord?.website} onSave={(v) => updateOfficeFields({ website: v })} />
                                 <EditableField label="Mailing" value={officeRecord?.mailing} onSave={(v) => updateOfficeFields({ mailing: v })} />
                                 <EditableField label="Who" value={officeRecord?.who} onSave={(v) => updateOfficeFields({ who: v })} />
+                            </Section>
+                        ) : null}
+                        {editMode ? (
+                            <Section title="Social media" right={<span className="text-[12px] text-gray-500">Link or @handle</span>}>
+                                {SOCIALS.map(({ key, label }) => (
+                                    <EditableField key={key} label={label} value={officeRecord?.socials?.[key] || ''} onSave={(v) => saveSocial(key, v)} />
+                                ))}
                             </Section>
                         ) : (
                             <Section title="Details">

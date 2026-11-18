@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, Send, Copy, Check, Mail, Download, Link2 } from 'lucide-react';
+import { socialLinks } from './socials.jsx';
 
 // Share a contact with someone outside the app (a client, another office) or a teammate.
 // Only public details go out: office, person, phones, email, address, website, specialties.
@@ -22,6 +23,7 @@ export function buildShare(contact, office) {
     const address = street || city ? [street, cityLine].filter(Boolean).join(', ') : '';
     const website = clean(o.website);
     const specialties = (o.specialties || []).filter(Boolean);
+    const socials = socialLinks(o.socials);
     const mapUrl = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : '';
 
     const lines = [
@@ -33,6 +35,7 @@ export function buildShare(contact, office) {
         mapUrl && `Directions: ${mapUrl}`,
         website && `Website: ${website}`,
         specialties.length && `Specialties: ${specialties.join(', ')}`,
+        ...socials.map((x) => `${x.label}: ${x.url}`),
     ].filter(Boolean);
     const text = lines.join('\n');
 
@@ -53,6 +56,7 @@ export function buildShare(contact, office) {
         address && `ADR;TYPE=WORK:;;${esc(street)};${esc(city)};${esc(state)};${esc(zip)};USA`,
         website && `URL:${esc(/^https?:\/\//i.test(website) ? website : `https://${website}`)}`,
         specialties.length && `NOTE:${esc(`Specialties: ${specialties.join(', ')}`)}`,
+        ...socials.map((x) => `X-SOCIALPROFILE;TYPE=${x.key === 'x' ? 'twitter' : x.key}:${esc(x.url)}`),
         !person && 'X-ABShowAs:COMPANY',
         'END:VCARD',
     ].filter(Boolean).join('\r\n') + '\r\n';
